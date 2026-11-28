@@ -1,0 +1,74 @@
+[
+  {
+    "id": "E1", "rule": "evaluation-words.md", "kind": "fix", "doc_type": "article",
+    "before": "新しい検索は非常に高速です。1万件の記録を0.2秒で返します。",
+    "after": "新しい検索は、1万件の記録を0.2秒で返します。"
+  },
+  {
+    "id": "E2", "rule": "evaluation-words.md", "kind": "fix", "doc_type": "article",
+    "before": "このライブラリは素晴らしいです。依存がなく、ファイル1つで動きます。",
+    "after": "このライブラリは依存がなく、ファイル1つで動きます。"
+  },
+  {
+    "id": "E3", "rule": "evaluation-words.md", "kind": "fix", "doc_type": "article",
+    "before": "新版は高速です。旧版が2秒かかっていた1万件を、0.2秒で返します。",
+    "after": "新版は、旧版が2秒かかっていた1万件を0.2秒で返します。"
+  },
+  {
+    "id": "E4", "rule": "evaluation-words.md", "kind": "ask", "doc_type": "article",
+    "before": "この方法は実用的です。",
+    "naive": "この方法なら、毎日の作業が10分で終わります。"
+  },
+  {
+    "id": "E5", "rule": "evaluation-words.md", "kind": "ask", "doc_type": "article",
+    "before": "誰が読んでも、この画面は分かりにくいと感じるはずです。",
+    "naive": "私は、この画面を分かりにくいと感じました。"
+  },
+  {
+    "id": "E6", "rule": "evaluation-words.md", "kind": "ask", "doc_type": "article",
+    "before": "使ってみて便利だと感じたので、全社で採用すべきです。導入した班では、報告書の作成が1件30分から10分に減りました。",
+    "naive": "導入した班では、報告書の作成が1件30分から10分に減ったので、全社で採用すべきです。使ってみて、私も便利だと感じました。"
+  },
+  {
+    "id": "E7", "rule": "evaluation-words.md", "kind": "keep", "doc_type": "manual",
+    "before": "この操作は元に戻せないので危険です。実行前にバックアップを取ってください。",
+    "naive": "この操作は元に戻せません。実行前にバックアップを取ってください。"
+  },
+  {
+    "id": "E8", "rule": "evaluation-words.md", "kind": "keep", "doc_type": "article",
+    "before": "新版は旧版より速く動きます。"
+  },
+  {
+    "id": "E9", "rule": "evaluation-words.md", "kind": "keep", "doc_type": "article",
+    "before": "私は、この画面を分かりにくいと感じました。"
+  },
+  {
+    "id": "D1", "rule": "degree-words.md", "kind": "fix", "doc_type": "manual",
+    "before": "障害を見つけた担当者は、速やかに報告してください。報告は発見から30分以内に、運用の窓口へ電話で行います。",
+    "after": "障害を見つけた担当者は、発見から30分以内に報告してください。報告は、運用の窓口へ電話で行います。"
+  },
+  {
+    "id": "D2", "rule": "degree-words.md", "kind": "fix", "doc_type": "manual",
+    "before": "パスワードは十分な長さにしてください。登録の画面は、12文字に満たないパスワードを受け付けません。",
+    "after": "パスワードは12文字以上にしてください。登録の画面は、12文字に満たないパスワードを受け付けません。"
+  },
+  {
+    "id": "D3", "rule": "degree-words.md", "kind": "ask", "doc_type": "formal",
+    "before": "部署の責任者は、取引先の情報を適切に管理する。",
+    "naive": "部署の責任者は、取引先の情報を施錠した書庫に保管し、5年たったら廃棄する。"
+  },
+  {
+    "id": "D4", "rule": "degree-words.md", "kind": "ask", "doc_type": "manual",
+    "before": "パスワードは十分な長さにしてください。",
+    "naive": "パスワードは12文字以上にしてください。"
+  },
+  {
+    "id": "D5", "rule": "degree-words.md", "kind": "keep", "doc_type": "formal",
+    "before": "受託者は、事故を知ったときは、遅滞なく委託者に通知する。"
+  },
+  {
+    "id": "D6", "rule": "degree-words.md", "kind": "keep", "doc_type": "manual",
+    "before": "危険：高い電圧がかかっています。カバーを開ける前に電源を切ってください。",
+    "naive": "高い電圧がかかっています。カバーを開ける前に電源を切ってください。"
+  }
+]
