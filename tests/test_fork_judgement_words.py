@@ -19,6 +19,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import yomiyasu_diff  # noqa: E402
+import yomiyasu_lint  # noqa: E402
 
 LOCAL = ROOT / "references" / "local"
 EXAMPLES = json.loads((ROOT / "tests" / "fixtures" / "fork_judgement_words.json").read_bytes().decode("utf-8"))
@@ -41,6 +42,13 @@ class JudgementWordExamplesTests(unittest.TestCase):
         for example in (e for e in EXAMPLES if e["kind"] == "fix"):
             with self.subTest(id=example["id"]):
                 self.assertEqual(counted(example["before"], example["after"], example["doc_type"]), 0)
+
+    def test_fix_rewrites_carry_no_pause_comma(self):
+        # A rewrite shown as the model must not carry a comma SKILL.md tells the skill to remove (pause_comma, 3.3.0).
+        for example in (e for e in EXAMPLES if e["kind"] == "fix"):
+            with self.subTest(id=example["id"]):
+                rules = [f["rule"] for f in yomiyasu_lint.lint_text(example["after"])["findings"]]
+                self.assertNotIn("pause_comma", rules)
 
     def test_rewrites_the_rule_refuses_are_counted(self):
         for example in (e for e in EXAMPLES if e["kind"] == "ask"):
