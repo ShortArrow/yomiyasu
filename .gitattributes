@@ -1,0 +1,5 @@
+# Two upstream tests read these files as bytes: test_v200_doc_type.UnchangedOutputTest (corpus) and
+# test_v213_tests.PacedLimitTest (test_v200_diff_full.py). Keep them LF whatever core.autocrlf says.
+# tests/test_fork_line_endings.py checks this.
+tests/corpus/**/*.md text eol=lf
+tests/test_v200_diff_full.py text eol=lf
