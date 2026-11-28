@@ -39,3 +39,7 @@ def _touch(folder: str, name: str) -> None:
 
 - tests/ には `test_v200_fix_round4_second.py` のような、版と修正の回で名付けたファイルが112本あります。ある機能のテストを探すには、全ファイルを grep するしかありません。
 - 案：入力パスの守り、状態フォルダ、hook、lint の規則ごと、diff の検出器ごとに並べ直します。移すだけで、中身は変えません。
+
+## 4. 2 つのテストが読むファイルの改行を .gitattributes で LF に決める
+
+- `tests/corpus/**/*.md` と `tests/test_v200_diff_full.py` に `text eol=lf` を付ける案です。Git for Windows の既定（core.autocrlf=true）で clone すると、UnchangedOutputTest の 8 件と PacedLimitTest の 1 件が落ちます。CI の Windows のジョブは `git config --global core.autocrlf false` で避けていますが、手元の clone では避けられません。
