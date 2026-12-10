@@ -43,3 +43,27 @@ def _touch(folder: str, name: str) -> None:
 ## 4. 2 つのテストが読むファイルの改行を .gitattributes で LF に決める
 
 - `tests/corpus/**/*.md` と `tests/test_v200_diff_full.py` に `text eol=lf` を付ける案です。Git for Windows の既定（core.autocrlf=true）で clone すると、UnchangedOutputTest の 8 件と PacedLimitTest の 1 件が落ちます。CI の Windows のジョブは `git config --global core.autocrlf false` で避けていますが、手元の clone では避けられません。
+
+## 5. 時間切れで子を止めたあとの待ちに上限を付ける（scripts/yomiyasu_check.py:1534）
+
+- 起きること：Windows で、uv が作った環境の `Scripts\python.exe` から check を動かすと、`--timeout` を使い切った check が終了しないことがあります。試験では `run --timeout 0.001` が 30 秒待っても返らず、`tests/test_v200_check.py` などの 4 ファイルで 11〜16 件が落ちました。
+- 仕組み：uv の `Scripts\python.exe` は、本物の python.exe を子として起こす起動役です。check は `sys.executable` で lint と diff を起こすので、子も起動役になります。起動役は本物を止めた状態で作ってから動かします。その間に `process.kill()` が起動役を止めると、止まったままの本物がパイプを握って残ります。次の行の `process.communicate()` はパイプが閉じるのを上限なしで待つので、check が返りません。
+- 確かめたことは次の 3 つです（Windows 11、uv 0.11.32、Python 3.12.11）。
+  - 起動役を起こしてから 6〜10 ミリ秒で止めると、各 20 回のうち 13 回でパイプが開いたまま残りました。4 ミリ秒と 14 ミリ秒では 0 回でした。本物の python.exe を直接起こすと、どの秒数でも 0 回でした。
+  - 返らない check のスタックは 2 本とも 1534 行の `communicate()` で待っていました。
+  - 本物の python.exe を `sys.executable` にして同じ 4 ファイルを流すと、落ちた試験は通りました。
+- 確かめていないこと：`python -m venv` が作る起動役では試していません。
+- 当たる人と失うもの：Windows で uv の環境から check を動かす人です。締め切りが、子を起こしてから数ミリ秒のうちに来たときだけ当たります。秒単位の `--timeout` では、子を起こす時点で残りが数ミリ秒になっている場合に限られます。失うのは check の終了です。呼んだ側は、自分の時間切れまで待つことになります。
+- 案：待ちに上限を付け、過ぎたら出力なしで結果を残します。写しに当てて試すと、`run --timeout 0.001` は 5 秒あまりで partial（終了コード 3）を返しました。止まったままの本物は残るので、残さないようにするには、子をジョブオブジェクトに入れて止める必要があります。
+
+```python
+            process.kill()
+            late = b""
+            if os.name == "nt":
+                try:
+                    _, late = process.communicate(timeout=_KILL_WAIT)
+                except subprocess.TimeoutExpired:
+                    late = b""
+```
+
+- テスト案：子の代わりに、止められてもパイプを閉じない偽の `Popen` を渡し、`_run_one` が `_KILL_WAIT` のあとに timeout の結果を残すことを確かめる。
