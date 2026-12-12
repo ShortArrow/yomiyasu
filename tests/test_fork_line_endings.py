@@ -30,7 +30,12 @@ class LineEndingTests(unittest.TestCase):
 
     def test_files_on_disk_have_no_cr(self):
         with_cr = [path for path in PATHS if b"\r" in (ROOT / path).read_bytes()]
-        self.assertEqual(with_cr, [], "check these out again after changing .gitattributes")
+        self.assertEqual(
+            with_cr,
+            [],
+            "git applies .gitattributes only to files it writes, so a clone made before it keeps CR. "
+            "Delete these files and run `git checkout -- tests/corpus tests/test_v200_diff_full.py`.",
+        )
 
 
 if __name__ == "__main__":
