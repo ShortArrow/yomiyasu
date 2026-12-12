@@ -1,0 +1,48 @@
+# Fork-only CI for ShortArrow/yomiyasu. Upstream's ci.yml runs only on pushes to main and on pull requests, so the
+# fork's own branches are never tested; this file is new so that upstream merges never conflict with it.
+# Actions are pinned by commit to the latest tags (checkout v7.0.1, setup-python v7.1.0); this file is fork-only, so it need not follow the majors upstream's ci.yml uses.
+name: Fork tests
+
+on:
+  push:
+    branches: [shortarrow, "rule/**", "merge/**", "fix/**", "ci/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: pytest (Linux, Python 3.12, not timing)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check pytest pytest-xdist
+      # The timing tests compare elapsed time with a limit and run in upstream's CI; skip them here.
+      - run: python -m pytest -q -ra -n auto --dist worksteal -m "not timing"
+
+  windows-fork-only:
+    name: pytest (Windows, Python 3.12, fork tests)
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      # Same as upstream's Windows jobs: the tests compare bytes, and Windows runners convert to CRLF by default.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check pytest
+      # The fork's own tests; the 8.3 short-name test runs only on Windows. bash expands the glob to the files present.
+      - shell: bash
+        env:
+          PYTHONUTF8: "1"
+        run: python -m pytest -q -ra tests/test_fork_*.py tests/test_windows_short_names.py
