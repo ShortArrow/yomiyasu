@@ -27,6 +27,16 @@ class ForkLocalRulesTests(unittest.TestCase):
         rules = sorted(path.name for path in (ROOT / "references" / "local").glob("*.md") if path.name != "README.md")
         self.assertTrue(rules, "references/local/ holds no rule files")
 
+    def test_distributed_copy_matches_file_by_file(self):
+        """Upstream's CI compares the two trees only on pull requests, so a push to a fork branch is not compared."""
+        source = ROOT / "references" / "local"
+        copy = ROOT / "skills" / "yomiyasu" / "references" / "local"
+        names = sorted(path.name for path in source.iterdir())
+        self.assertEqual(names, sorted(path.name for path in copy.iterdir()))
+        for name in names:
+            with self.subTest(name=name):
+                self.assertEqual((source / name).read_bytes(), (copy / name).read_bytes())
+
 
 if __name__ == "__main__":
     unittest.main()
