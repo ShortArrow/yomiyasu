@@ -44,7 +44,7 @@ def _touch(folder: str, name: str) -> None:
 
 - `tests/corpus/**/*.md` と `tests/test_v200_diff_full.py` に `text eol=lf` を付ける案です。Git for Windows の既定（core.autocrlf=true）で clone すると、UnchangedOutputTest の 8 件と PacedLimitTest の 1 件が落ちます。CI の Windows のジョブは `git config --global core.autocrlf false` で避けていますが、手元の clone では避けられません。
 
-## 6. 注釈の食い違い 3 件、使われていない関数 1 件、重複 1 件を直す（scripts/）
+## 6. 注釈と文書の食い違い 4 件、使われていない関数 1 件、重複 1 件を直す（scripts/、docs/）
 
 どれも挙動は変わりません。コードを読んで、原文と食い違うことを確かめたものだけを書きます。
 
@@ -53,7 +53,6 @@ def _touch(folder: str, name: str) -> None:
 - `scripts/yomiyasu_diff.py:9401` の `_tone_level` の docstring は、種類を指定していて promo でなければ、絵文字と見出しは info と書きます。`TONE_TYPED_REVIEW_DOC_TYPES`（9194 行）は emoji に promo と mail、heading に promo・minutes・mail を入れているので、mail では絵文字も見出しも review のままです。案：docstring に mail を足します。
 - `scripts/markdown_visibility.py:343` の `_reference_definition` は、定義のほかに呼ぶ所がありません。`scripts/`、`skills/yomiyasu/scripts/`、`tests/` を探して確かめました。案：消します。`reference_definition_end` は `analyze_markdown` が呼ぶので残します。
 - `scripts/yomiyasu_check.py:1951` と `:2882` は、資料の分類 `from_materials`・`not_in_sources`・`dropped_certainty` の数え上げが同じです。案：`_material_class_counts(result)` に出して、2 か所から呼びます。1951 行の側は `candidate_count` と `meaning_risk_count` も同じ表に入れているので、その 2 つは呼び出し側に残します。
-
 - `docs/tools.md:5` は「Python 3.8 以上の文法で書いており」と書き、3.8 では確かめていないとも書きます。ただし `scripts/markdown_visibility.py:943` の `str.removeprefix` と `scripts/yomiyasu_check.py:2290` の `str.removesuffix` は Python 3.9 で入った関数で、3.8 では動きません。案：「3.9 以上」に直します（CI の最小も 3.9 です）。
 
 試験は編集なしで通るはずです。`scripts/` と `skills/yomiyasu/scripts/` の写しは同じに保ちます。
