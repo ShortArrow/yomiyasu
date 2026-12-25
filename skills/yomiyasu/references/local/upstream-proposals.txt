@@ -43,3 +43,15 @@ def _touch(folder: str, name: str) -> None:
 ## 4. 2 つのテストが読むファイルの改行を .gitattributes で LF に決める
 
 - `tests/corpus/**/*.md` と `tests/test_v200_diff_full.py` に `text eol=lf` を付ける案です。Git for Windows の既定（core.autocrlf=true）で clone すると、UnchangedOutputTest の 8 件と PacedLimitTest の 1 件が落ちます。CI の Windows のジョブは `git config --global core.autocrlf false` で避けていますが、手元の clone では避けられません。
+
+## 6. 注釈の食い違い 3 件、使われていない関数 1 件、重複 1 件を直す（scripts/）
+
+どれも挙動は変わりません。コードを読んで、原文と食い違うことを確かめたものだけを書きます。
+
+- `scripts/yomiyasu_check.py:156` の注釈は「完了報告の4語」と書きますが、`_CHECK_LABELS` の項目は lint・diff・materials の 3 つで、`_CHECK_NAMES`（3360 行）も 3 つです。案：「3語」に直します。
+- `scripts/yomiyasu_diff.py:14085` の `report_parts` の docstring は、戻りのキーを `risks`・`rules`・`stiffness`・`tone`・`full_diff` と書きます。実際の戻りには `added_actors`・`heading_shapes`・`comma_increase` と `NEW_REVIEW_SECTIONS` のキー（`hedges`・`immutable`・`politeness`・`register`）も入っています。案：全部のキーを書きます。
+- `scripts/yomiyasu_diff.py:9401` の `_tone_level` の docstring は、種類を指定していて promo でなければ、絵文字と見出しは info と書きます。`TONE_TYPED_REVIEW_DOC_TYPES`（9194 行）は emoji に promo と mail、heading に promo・minutes・mail を入れているので、mail では絵文字も見出しも review のままです。案：docstring に mail を足します。
+- `scripts/markdown_visibility.py:343` の `_reference_definition` は、定義のほかに呼ぶ所がありません。`scripts/`、`skills/yomiyasu/scripts/`、`tests/` を探して確かめました。案：消します。`reference_definition_end` は `analyze_markdown` が呼ぶので残します。
+- `scripts/yomiyasu_check.py:1951` と `:2882` は、資料の分類 `from_materials`・`not_in_sources`・`dropped_certainty` の数え上げが同じです。案：`_material_class_counts(result)` に出して、2 か所から呼びます。1951 行の側は `candidate_count` と `meaning_risk_count` も同じ表に入れているので、その 2 つは呼び出し側に残します。
+
+試験は編集なしで通るはずです。`scripts/` と `skills/yomiyasu/scripts/` の写しは同じに保ちます。
