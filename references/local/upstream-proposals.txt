@@ -54,4 +54,6 @@ def _touch(folder: str, name: str) -> None:
 - `scripts/markdown_visibility.py:343` の `_reference_definition` は、定義のほかに呼ぶ所がありません。`scripts/`、`skills/yomiyasu/scripts/`、`tests/` を探して確かめました。案：消します。`reference_definition_end` は `analyze_markdown` が呼ぶので残します。
 - `scripts/yomiyasu_check.py:1951` と `:2882` は、資料の分類 `from_materials`・`not_in_sources`・`dropped_certainty` の数え上げが同じです。案：`_material_class_counts(result)` に出して、2 か所から呼びます。1951 行の側は `candidate_count` と `meaning_risk_count` も同じ表に入れているので、その 2 つは呼び出し側に残します。
 
+- `docs/tools.md:5` は「Python 3.8 以上の文法で書いており」と書き、3.8 では確かめていないとも書きます。ただし `scripts/markdown_visibility.py:943` の `str.removeprefix` と `scripts/yomiyasu_check.py:2290` の `str.removesuffix` は Python 3.9 で入った関数で、3.8 では動きません。案：「3.9 以上」に直します（CI の最小も 3.9 です）。
+
 試験は編集なしで通るはずです。`scripts/` と `skills/yomiyasu/scripts/` の写しは同じに保ちます。
