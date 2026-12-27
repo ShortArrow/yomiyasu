@@ -67,3 +67,31 @@ def _touch(folder: str, name: str) -> None:
 ```
 
 - テスト案：子の代わりに、止められてもパイプを閉じない偽の `Popen` を渡し、`_run_one` が `_KILL_WAIT` のあとに timeout の結果を残すことを確かめる。
+||||||| dcd8558
+## 6. 注釈と文書の食い違い 4 件、使われていない関数 1 件、重複 1 件を直す（scripts/、docs/）
+
+どれも挙動は変わりません。コードを読んで、原文と食い違うことを確かめたものだけを書きます。
+
+- `scripts/yomiyasu_check.py:156` の注釈は「完了報告の4語」と書きますが、`_CHECK_LABELS` の項目は lint・diff・materials の 3 つで、`_CHECK_NAMES`（3360 行）も 3 つです。案：「3語」に直します。
+- `scripts/yomiyasu_diff.py:14085` の `report_parts` の docstring は、先頭の文でキーを `risks`・`rules`・`stiffness`・`tone`・`full_diff` と書き、あとの文で `added_actors`・`heading_shapes`・`comma_increase` を説明しています。戻りには `NEW_REVIEW_SECTIONS`（11912 行）のキー `hedges`・`immutable`・`politeness`・`register` も入っていますが、docstring に書かれていません。案：その 4 つを足します。
+- `scripts/yomiyasu_diff.py:9401` の `_tone_level` の docstring は、種類を指定していて promo でなければ、絵文字と見出しは info と書きます。`TONE_TYPED_REVIEW_DOC_TYPES`（9194 行）は emoji に promo と mail、heading に promo・minutes・mail を入れているので、mail では絵文字も見出しも review のままです。案：docstring に mail を足します。
+- `scripts/markdown_visibility.py:343` の `_reference_definition` は、定義のほかに呼ぶ所がありません。`scripts/`、`skills/yomiyasu/scripts/`、`tests/` を探して確かめました。案：消します。`reference_definition_end` は `analyze_markdown` が呼ぶので残します。
+- `scripts/yomiyasu_check.py:1951` と `:2882` は、資料の分類 `from_materials`・`not_in_sources`・`dropped_certainty` の数え上げが同じです。案：`_material_class_counts(result)` に出して、2 か所から呼びます。1951 行の側は `candidate_count` と `meaning_risk_count` も同じ表に入れているので、その 2 つは呼び出し側に残します。
+- `docs/tools.md:5` は「Python 3.8 以上の文法で書いており」と書き、3.8 では確かめていないとも書きます。ただし `scripts/markdown_visibility.py:943` の `str.removeprefix` と `scripts/yomiyasu_check.py:2290` の `str.removesuffix` は Python 3.9 で入った関数で、3.8 では動きません。案：「3.9 以上」に直します（CI の最小も 3.9 です）。
+
+試験は編集なしで通るはずです。`scripts/` と `skills/yomiyasu/scripts/` の写しは同じに保ちます。
+
+## 7. 文書の読み違えやすい文 7 件と、表記のゆれ 1 件を直す（docs/）
+
+どれも文書の文だけを直し、挙動は変わりません。文とコードを読んで、読み違えの余地を確かめたものだけを書きます。
+
+- `docs/tools.md:609` の「付けなかった run では null です」は、直前の文に `--json` があり、何を付けなかったのかが取り違えやすい文です。`scripts/yomiyasu_check.py:1706` の `fact_gaps` は既定で None で、値が入るのは `--fact-gaps` を付けたときです。案：「`--fact-gaps` を付けなかった run では null です」と書きます。
+- `docs/tools.md:390` の「付けなければ、候補があっても終了コードは0です」は、直前の文に `--fail-on=meaning-risk` が出ているので、何を付けるのかが読み取りにくい文です。案：「`--fail-on=meaning-risk` を付けなければ」と書きます。
+- `docs/tools.md:414` の「原文のその文体の5割以上」は、「その」が切り替える前の文体か、あとの文体か決まりません。`scripts/yomiyasu_diff.py:11790` は、切り替えた文の数が、原文で切り替える前の文体だった文の数の 0.5 倍以上かを見ます。案：「切り替える前の文体だった原文の文の5割以上」と書きます。
+- `docs/tools.md:430` の「〜なら、、〜たら、、〜限り、」は、読点が例の区切りと句の一部で重なります。`scripts/yomiyasu_diff.py:7622` と `:7623` は「ならば?、」「たら、」「れば、」「限り、?」を見ます。案：「〜なら、」「〜たら、」「〜れば、」「〜限り」のように、かぎ括弧で区切ります。
+- `docs/tools.md:528` の括弧の「null」は、どの項目が、どの場合に null かを決めません。コードでは、diff を実行しなかったときは 5 項目とも null で、mail でないときは `politeness_check` だけが null です（`scripts/yomiyasu_check.py:2489` から `:2497`、`scripts/yomiyasu_diff.py:12701` から `:12705`）。案：この 2 つの場合を分けて書きます。
+- `docs/tools.md:226` の「（Aを、Bを、、A、Bを、、AとBを、）」は、読点が重なって例の切れ目が見えません。案：例をかぎ括弧で囲みます。
+- `docs/usage.md:7` の「直前の返答で書いた本文か、…が1つだけあれば」は、「か」では、前の返答が先で、無いときにだけファイルを見る順が出ません。`skills/yomiyasu/SKILL.md:12` は「直前の返答に本文があればそれを推敲し、なければ作業フォルダ」の順です。案：その順に書きます。
+- `docs/tools.md` のかぎ括弧の表記が、「カギ括弧」（10 行）と「かぎかっこ」（2 行）に分かれています。案：1 つにそろえます。
+
+試験は編集なしで通るはずです。上流の `docs/` を直すときの案で、ここ（`references/local/`）の写しは `skills/yomiyasu/references/local/` と同じに保ちます。
