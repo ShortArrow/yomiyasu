@@ -119,6 +119,16 @@ class TestUnpinnedCells(_Scratch):
         self.assertEqual(code, 2, output)
         self.assertNotIn("Permission denied", output)
 
+    @unittest.skipIf(os.name == "nt", "Windows の動きは B-08")
+    def test_given_the_final_is_a_folder_when_run_on_linux_or_macos_then_it_exits_2_without_blaming_permission(self):
+        """B-19"""
+        (self.work / "folder").mkdir()
+        code, output = self.check("run", "--final", "folder", "--material", "material.md", "--state-dir", self.state)
+        self.assertEqual(code, 2, output)
+        self.assertIn("Error opening file folder", output)
+        self.assertNotIn("Permission denied", output)
+        self.assertEqual(self.records(), [])
+
 
 def _table_rows():
     rows = {}
