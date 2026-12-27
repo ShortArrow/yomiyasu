@@ -28,8 +28,8 @@ class _Scratch(unittest.TestCase):
         self.addCleanup(holder.cleanup)
         self.work = Path(holder.name)
         self.state = self.work / "state"
-        (self.work / "final.md").write_text(FINAL, encoding="utf-8")
-        (self.work / "material.md").write_text(MATERIAL, encoding="utf-8")
+        (self.work / "final.md").write_bytes(FINAL.encode("utf-8"))
+        (self.work / "material.md").write_bytes(MATERIAL.encode("utf-8"))
         self.env = dict(os.environ, HOME=str(self.work), PYTHONIOENCODING="utf-8")
         for name in ("YOMIYASU_STATE_DIR", "YOMIYASU_SESSION", "CODEX_THREAD_ID", "CLAUDE_PROJECT_DIR"):
             self.env.pop(name, None)
@@ -76,7 +76,7 @@ class TestUnpinnedCells(_Scratch):
     def test_given_a_record_when_the_final_is_edited_then_verify_says_there_is_no_record(self):
         """B-04"""
         self.run_final()
-        (self.work / "edited.md").write_text(FINAL + "別の文です。\n", encoding="utf-8")
+        (self.work / "edited.md").write_bytes((FINAL + "別の文です。\n").encode("utf-8"))
         code, output = self.verify_final("edited.md")
         self.assertEqual(code, 1, output)
         self.assertIn("no_record", output)
@@ -93,7 +93,7 @@ class TestUnpinnedCells(_Scratch):
         """B-14"""
         self.run_final()
         for path in self.records():
-            path.write_text("{broken", encoding="utf-8")
+            path.write_bytes(b"{broken")
         code, output = self.verify_final()
         self.assertEqual(code, 1, output)
         self.assertIn("invalid_record", output)
