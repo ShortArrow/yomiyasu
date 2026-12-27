@@ -66,6 +66,7 @@ def _touch(folder: str, name: str) -> None:
                     late = b""
 ```
 
+
 - テスト案：子の代わりに、止められてもパイプを閉じない偽の `Popen` を渡し、`_run_one` が `_KILL_WAIT` のあとに timeout の結果を残すことを確かめる。
 ## 6. 注釈と文書の食い違い 4 件、使われていない関数 1 件、重複 1 件を直す（scripts/、docs/）
 
