@@ -1,11 +1,11 @@
 """yomiyasu_hook.py の、ミューテーションで壊しても既存のテストが落ちなかった動きを確かめる（フォークの追加）。
 
 1 登録する依頼の見分け方（「/yomiyasu」の直後は空白だけ、先頭の空白は無視、codex は $yomiyasu という語そのもの、
-  UserPromptExpansion は claude-code だけ、yomiyasu:yomiyasu だけでも登録、「」の中の .html も原稿の候補）。
+  UserPromptExpansion は codex では登録しない、yomiyasu:yomiyasu だけでも登録、「」の中の .html も原稿の候補）。
 2 設定の matcher、続けさせる回数の上限の文、語の一覧の引数（--no-words、--words の検査、~、空白のある場所）。
 3 ログ（50 行まで、stop_hook_active は真偽値で、指定したときだけ）と hook-errors.log（知らないイベントは unknown、
   シンボリックリンクには書かない、state.json も .gitignore もないフォルダには書かない）。
-4 パスの扱い（.git がファイルでも作業場所の根、元の場所の外は絶対パスで表示、別の項目の兄弟フォルダは同じ項目でない、
+4 パスの扱い（.git がファイルでも作業場所の根、元の場所の外は絶対パスで表示、兄弟フォルダと相対パスの記録は同じ項目でない、
   UTF-8 でない・フォルダの本文は読まない、~ は HOME が空なら展開しない）。
 """
 from pathlib import Path
@@ -186,7 +186,13 @@ class PathTests(unittest.TestCase):
         self.assertTrue(yomiyasu_hook._same_project(entry, str(project / "sub")))
         self.assertFalse(yomiyasu_hook._same_project(entry, str(self.base / "projx")))
         self.assertFalse(yomiyasu_hook._same_project(entry, str(self.base)))
-        self.assertFalse(yomiyasu_hook._same_project({"cwd": "relative/project"}, str(self.base)))
+
+    def test_given_a_relative_recorded_cwd_that_resolves_to_the_current_folder_when_same_project_then_false(self):
+        (self.base / "proj").mkdir()
+        before = os.getcwd()
+        self.addCleanup(os.chdir, before)
+        os.chdir(str(self.base))
+        self.assertFalse(yomiyasu_hook._same_project({"cwd": "proj"}, str(self.base / "proj")))
 
     def test_given_a_file_that_is_not_utf8_or_is_a_folder_when_read_then_value_error(self):
         bad = self.base / "bad.md"
