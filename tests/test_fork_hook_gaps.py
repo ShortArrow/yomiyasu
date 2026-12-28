@@ -202,6 +202,22 @@ class PathTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             yomiyasu_hook._read_text(str(self.base))
 
+    def test_given_a_claude_project_dir_when_states_then_only_claude_code_uses_it_and_never_with_a_placeholder(self):
+        here, project = self.base / "here", self.base / "project"
+        here.mkdir()
+        project.mkdir()
+        env = {"CLAUDE_PROJECT_DIR": str(project)}
+        with mock.patch.dict(os.environ, env):
+            os.environ.pop("YOMIYASU_STATE_DIR", None)
+            claude = yomiyasu_hook._states(str(here), "claude-code", None)
+            codex = yomiyasu_hook._states(str(here), "codex", None)
+        self.assertIn(str(project / ".yomiyasu"), claude)
+        self.assertNotIn(str(project / ".yomiyasu"), codex)
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": "${CLAUDE_PROJECT_DIR}"}):
+            os.environ.pop("YOMIYASU_STATE_DIR", None)
+            held = yomiyasu_hook._states(str(here), "claude-code", None)
+        self.assertEqual(len(held), 1)
+
     def test_given_an_empty_home_when_tilde_path_then_it_is_kept(self):
         with mock.patch.dict(os.environ, {"HOME": "", "USERPROFILE": ""}):
             self.assertEqual(yomiyasu_hook._home_path("~/x"), "~/x")
