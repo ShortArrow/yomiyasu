@@ -1,6 +1,5 @@
-"""利用者の行動の表（docs/user-actions-table-start-export.md）の start・end・export・ネットワークなし・2 台の端末の行を、そのまま試験にしたもの。
-
-各試験の docstring に、表の行の ID（S-nn、E-nn、N-nn、T-nn）を書く。後半は、表と試験の結びつきを確かめる。
+"""docs/user-actions-table-start-export.md の行をもとに、check ツールの start・end・export コマンド、ネットワークがない場合、2 台のデバイスの場合をテストにします。各テストの docstring には対応する行の ID（S-nn、E-nn、N-nn、T-nn）を記します。後半では、表とテストの対応関係を確認します。
+この文章は Codex が書いた。
 """
 import os
 import re
@@ -20,17 +19,38 @@ DRAFT = "原稿です。\n"
 FINAL = "最終稿です。\n"
 RUN_ARGS = ("run", "--source", "draft.md", "--final", "final.md", "--doc-type", "article", "--stance=説明")
 
-OFFLINE = '''import socket
+OFFLINE = '''import os
+import socket
+
+_MARK = os.environ.get("TEST_NETWORK_ATTEMPTS")
 
 
-def _unreachable(*args, **kwargs):
-    raise OSError("network is unreachable (test)")
+def _note(name):
+    if _MARK:
+        with open(_MARK, "a") as stream:
+            stream.write(name + "\\n")
 
 
-socket.socket.connect = _unreachable
-socket.socket.connect_ex = _unreachable
-socket.create_connection = _unreachable
-socket.getaddrinfo = _unreachable
+def _refusing(name):
+    def refuse(*args, **kwargs):
+        _note(name)
+        raise OSError("network is unreachable (test)")
+    return refuse
+
+
+_original_init = socket.socket.__init__
+
+
+def _noting_init(self, *args, **kwargs):
+    _note("socket")
+    _original_init(self, *args, **kwargs)
+
+
+socket.socket.__init__ = _noting_init
+for _name in ("connect", "connect_ex", "send", "sendall", "sendto"):
+    setattr(socket.socket, _name, _refusing(_name))
+for _name in ("create_connection", "getaddrinfo", "gethostbyname"):
+    setattr(socket, _name, _refusing(_name))
 '''
 
 
@@ -45,7 +65,11 @@ class _Scratch(unittest.TestCase):
         self.addCleanup(holder.cleanup)
         self.work = Path(holder.name) / "device-a"
         self.work.mkdir()
-        self.env = dict(os.environ, PYTHONIOENCODING="utf-8")
+        home = Path(holder.name) / "home"
+        home.mkdir()
+        home.joinpath("gitconfig").write_bytes(b"")
+        self.env = dict(os.environ, PYTHONIOENCODING="utf-8", HOME=str(home), USERPROFILE=str(home), XDG_CONFIG_HOME=str(home),
+                        GIT_CONFIG_GLOBAL=str(home / "gitconfig"), GIT_CONFIG_NOSYSTEM="1")
         self.env.pop("YOMIYASU_STATE_DIR", None)
         self.env.pop("YOMIYASU_SESSION", None)
 
@@ -58,7 +82,7 @@ class _Scratch(unittest.TestCase):
         return process.returncode, (process.stdout + process.stderr).decode("utf-8")
 
     def git(self, *args, where=None):
-        return subprocess.run(["git", "-C", str(where or self.work), *args], capture_output=True, timeout=60)
+        return subprocess.run(["git", "-C", str(where or self.work), *args], env=self.env, capture_output=True, timeout=60)
 
     def drafted(self):
         self.git("init", "-q")
@@ -71,7 +95,8 @@ class _Scratch(unittest.TestCase):
         self.assertEqual(code, 0, output)
 
     def exports(self, where=None):
-        return sorted((where or self.work).joinpath(".yomiyasu", "exports").glob("*/*.md"))
+        """exports の下にできたファイルを、名前や深さによらず全部返す。"""
+        return sorted(path for path in (where or self.work).joinpath(".yomiyasu", "exports").rglob("*") if path.is_file())
 
 
 class StartAndEnd(_Scratch):
@@ -80,8 +105,7 @@ class StartAndEnd(_Scratch):
         self.drafted()
         code, output = self.check("start", "--source", "draft.md", "--final", "final.md")
         self.assertEqual(code, 0, output)
-        self.assertIn("原稿を登録しました", output)
-        self.assertEqual(len(list(self.work.joinpath(".yomiyasu", "armed").glob("*.json"))), 1)
+        self.assertIn("yomiyasu-check: started", output)
 
     def test_given_text_on_stdin_when_start_with_a_dash_then_exit_2(self):
         """S-02"""
@@ -96,9 +120,15 @@ class StartAndEnd(_Scratch):
         self.check("start", "--source", "draft.md", "--final", "final.md")
         code, output = self.check("end", "--source", "draft.md")
         self.assertEqual(code, 0, output)
-        self.assertIn("登録を終えました", output)
-        _, again = self.check("end", "--source", "draft.md")
-        self.assertIn("登録が見つかりません", again)
+        self.assertIn("yomiyasu-check: ended", output)
+        again_code, again = self.check("end", "--source", "draft.md")
+        self.assertEqual(again_code, 1, again)
+
+    def test_given_a_draft_never_registered_when_end_then_exit_1(self):
+        """S-04"""
+        self.drafted()
+        code, output = self.check("end", "--source", "draft.md")
+        self.assertEqual(code, 1, output)
 
 
 class Export(_Scratch):
@@ -111,11 +141,21 @@ class Export(_Scratch):
         self.assertEqual(len(copies), 1, output)
         self.assertEqual(copies[0].read_bytes(), self.work.joinpath("final.md").read_bytes())
 
-    def test_given_a_final_changed_after_the_check_when_export_then_no_copy_is_made(self):
+    def test_given_a_final_changed_after_the_check_when_export_then_exit_1_and_no_copy_is_made(self):
         """E-02"""
         self.ran()
         self.put("final.md", "変えた。\n")
-        self.check("export", "--final", "final.md")
+        code, output = self.check("export", "--final", "final.md")
+        self.assertEqual(code, 1, output)
+        self.assertIn("final_changed", output)
+        self.assertEqual(self.exports(), [])
+
+    def test_given_a_final_never_checked_when_export_then_exit_1_and_no_copy_is_made(self):
+        """E-03"""
+        self.drafted()
+        code, output = self.check("export", "--final", "final.md")
+        self.assertEqual(code, 1, output)
+        self.assertIn("no_record", output)
         self.assertEqual(self.exports(), [])
 
     def test_given_text_on_stdin_when_export_with_a_dash_then_exit_2(self):
@@ -135,16 +175,19 @@ class Export(_Scratch):
 
 
 class NoNetwork(_Scratch):
-    def test_given_an_unreachable_network_when_the_commands_run_then_each_gives_its_usual_exit_code(self):
+    def test_given_a_refused_network_when_the_commands_run_then_each_gives_its_usual_exit_code_and_none_tries_to_connect_or_send(self):
         """N-01"""
         site = self.work.parent / "offline"
         site.mkdir()
         site.joinpath("sitecustomize.py").write_bytes(OFFLINE.encode("utf-8"))
-        offline = dict(self.env, PYTHONPATH=str(site) + os.pathsep + self.env.get("PYTHONPATH", ""))
+        attempts = self.work.parent / "attempts.txt"
+        offline = dict(self.env, PYTHONPATH=str(site) + os.pathsep + self.env.get("PYTHONPATH", ""), TEST_NETWORK_ATTEMPTS=str(attempts))
         probe = subprocess.run([sys.executable, "-B", "-c", "import socket; socket.create_connection(('127.0.0.1', 9))"],
                                env=offline, capture_output=True, timeout=60)
         self.assertNotEqual(probe.returncode, 0)
         self.assertIn(b"network is unreachable (test)", probe.stderr)
+        self.assertIn("create_connection", attempts.read_bytes().decode("utf-8"))
+        attempts.unlink()
         self.drafted()
         expected = [(("start", "--source", "draft.md", "--final", "final.md"), 0), (RUN_ARGS, 0),
                     (("verify", "--final", "final.md"), 0), (("export", "--final", "final.md"), 0),
@@ -153,6 +196,7 @@ class NoNetwork(_Scratch):
             code, output = self.check(*args, env=offline)
             self.assertEqual(code, code_expected, "%s\n%s" % (args[0], output))
         self.assertEqual(len(self.exports()), 1)
+        self.assertFalse(attempts.exists(), attempts.read_bytes().decode("utf-8") if attempts.exists() else "")
 
 
 class TwoDevices(_Scratch):
