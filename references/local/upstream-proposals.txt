@@ -95,3 +95,9 @@ def _touch(folder: str, name: str) -> None:
 - `docs/tools.md` のかぎ括弧の表記が、「カギ括弧」（10 行）と「かぎかっこ」（2 行）に分かれています。案：1 つにそろえます。
 
 試験は編集なしで通るはずです。上流の `docs/` を直すときの案で、ここ（`references/local/`）の写しは `skills/yomiyasu/references/local/` と同じに保ちます。
+
+## 8. フォルダを最終稿に渡したときの失敗の言い方を直す（scripts/yomiyasu_check.py:1120、3438）
+
+- `run --final フォルダ` は、Windows では「ファイルを開けません（Permission denied）」と出ます。フォルダを渡しただけなのに、権限の問題に見えます。Linux では、権限の問題とは言わないことを、CI の試験（表の 19 行目）で確かめました。環境で言い方が割れています。
+- 直す案は、`open` の前に `os.path.isdir(given)` を調べ、「フォルダではなくファイルを渡してください」と言うことです。挙動が変わるのは、この失敗の文面だけで、終了コード 2 と、記録を書かないことは変えません。
+- 表は `docs/user-actions-table.md` の 8 行目、試験は `tests/test_fork_user_actions_table.py` の `test_given_the_final_is_a_folder_when_run_then_the_message_does_not_blame_permission` です。直したあとで、この試験の `expectedFailure` を外します。
