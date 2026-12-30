@@ -14,7 +14,7 @@
 | S-04 | `end --source 原稿` | 登録がない | Given 登録していない原稿。When end する。Then 終了コードは仕様に書かれていない。 | なし（終了コードの一覧は run と verify の分だけで、end は触れていない） | なし（未決） | 終了コード 1 で、登録が見つからないと言う |
 | E-01 | `export --final 最終稿` | 検査したあと | Given run で検査した最終稿。When export する。Then 終了コード 0 で、`.yomiyasu/exports/` の下に、最終稿と同じバイト列の写しを 1 つ作る。 | 「写しは `.yomiyasu/exports/` にでき、検査した最終稿と同じバイト列です。」 | `tests/test_fork_start_export_actions.py::Export::test_given_a_checked_final_when_export_then_the_copy_has_the_same_bytes_under_exports` | 同じ |
 | E-02 | `export --final 最終稿` | 検査のあとに最終稿を書き換えた | Given run で検査したあとに最終稿を変えた。When export する。Then 写しを作らない。 | 「照合が合わないときは写しを作りません。」 | `tests/test_fork_start_export_actions.py::Export::test_given_a_final_changed_after_the_check_when_export_then_no_copy_is_made` | 同じ（終了コードは 1） |
-| E-03 | `export --final 最終稿` | 検査していない | Given run していない最終稿。When export する。Then 写しを作らない。 | 「照合が合わないときは写しを作りません。」 | `tests/test_fork_start_export_actions.py::Export::test_given_a_final_never_checked_when_export_then_no_copy_is_made` | 同じ（記録がないと言い、終了コードは 1） |
+| E-03 | `export --final 最終稿` | 検査していない | Given run していない最終稿。When export する。Then 写しを作らない。 | 「照合が合わないときは写しを作りません。」 | なし（確かめていない。試験は書いたが、壊れ方を 3 通り当てても落ちず、検査として働くと確かめられなかったので外した） | 同じ（記録がないと言い、終了コードは 1） |
 | E-04 | `export --final -`（標準入力） | 検査したあと | Given 標準入力に最終稿を渡す。When `--final -` で export する。Then 終了コード 2 で、標準入力は使えないと言い、写しを作らない。 | 「check の start と export は標準入力を使えません。」、「2が使い方か入力の誤り」 | `tests/test_fork_start_export_actions.py::Export::test_given_text_on_stdin_when_export_with_a_dash_then_exit_2` | 同じ |
 | E-05 | `export --final 最終稿` | 検査したあと | Given run で検査した最終稿。When export する。Then 出力が、合格の判定ではないと言う。 | 「写しができても、合格の判定ではありません。」 | `tests/test_fork_start_export_actions.py::Export::test_given_a_copy_was_made_when_export_then_the_output_says_it_is_not_a_pass` | 同じ |
 | E-06 | `export --final 最終稿` | 写しを作れない（E-02、E-03） | Given 照合が合わない最終稿。When export する。Then 終了コードは仕様に書かれていない。 | なし（verify の終了コードは書かれているが、export は触れていない） | なし（未決） | 終了コード 1 になる |
@@ -24,6 +24,7 @@
 
 ## 試験にしなかったこと
 
+- E-03 は、試験を外してある。記録のない最終稿に export したとき、写しを作らないことは、手で動かして確かめた（終了コード 1、`.yomiyasu/exports/` はできない）。試験にするために、写しを作ってしまう壊れ方を 3 通り当てたが、どれも試験を落とせなかった。当てたのは、検査のあとに書き換えた最終稿と同じ扱いにする壊れ方、記録がないときも検査を実行した結果とみなす壊れ方、記録がないとき早く戻る前に写しを作る壊れ方である。
 - N-01 の仕様の文は「外へは送りません」で、つながらないときの動きを直接は書いていません。この行は、外へ送らないなら、つながらなくても同じに動く、という読みを試験にしたものです。読みが違うと言われたら、この行を「未決」に直します。
 - 2 台の端末で記録をフォルダごと手で写したときは、仕様に書かれていないので、行にしていません。
 - 2 つのセッションを同じ端末で動かしたときの `start --session` は、振る舞いの文が「取り違えを避けたいときは指定します」だけなので、行にしていません。

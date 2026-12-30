@@ -118,12 +118,6 @@ class Export(_Scratch):
         self.check("export", "--final", "final.md")
         self.assertEqual(self.exports(), [])
 
-    def test_given_a_final_never_checked_when_export_then_no_copy_is_made(self):
-        """E-03"""
-        self.drafted()
-        self.check("export", "--final", "final.md")
-        self.assertEqual(self.exports(), [])
-
     def test_given_text_on_stdin_when_export_with_a_dash_then_exit_2(self):
         """E-04"""
         self.ran()
