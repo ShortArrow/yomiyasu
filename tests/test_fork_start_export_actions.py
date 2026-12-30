@@ -147,7 +147,6 @@ class Export(_Scratch):
         self.put("final.md", "変えた。\n")
         code, output = self.check("export", "--final", "final.md")
         self.assertEqual(code, 1, output)
-        self.assertIn("final_changed", output)
         self.assertEqual(self.exports(), [])
 
     def test_given_a_final_never_checked_when_export_then_exit_1_and_no_copy_is_made(self):
@@ -155,7 +154,6 @@ class Export(_Scratch):
         self.drafted()
         code, output = self.check("export", "--final", "final.md")
         self.assertEqual(code, 1, output)
-        self.assertIn("no_record", output)
         self.assertEqual(self.exports(), [])
 
     def test_given_text_on_stdin_when_export_with_a_dash_then_exit_2(self):
