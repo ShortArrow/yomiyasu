@@ -28,6 +28,11 @@ BEFORE = "田中が佐藤を承認した。設定は3日ごとに保存します
 AFTER = "佐藤が田中を承認した。設定は30日ごとに保存しません。\n"
 
 
+def _text(path):
+    """チェックアウトの改行（LF でも CRLF でも）によらず、LF に直した本文を返す。"""
+    return path.read_bytes().decode("utf-8").replace("\r\n", "\n")
+
+
 class _Scratch(unittest.TestCase):
     def setUp(self):
         holder = tempfile.TemporaryDirectory()
@@ -151,12 +156,12 @@ class DiffActions(_Scratch):
 
 class TableLink(unittest.TestCase):
     def rows(self):
-        text = TABLE.read_bytes().decode("utf-8")
+        text = _text(TABLE)
         return {cells[0]: cells for cells in ([c.strip() for c in line.strip().strip("|").split("|")] for line in text.splitlines()
                                               if re.match(r"\| [LD]-\d\d ", line))}
 
     def test_given_the_table_when_read_then_each_test_named_in_it_exists(self):
-        tree = (ROOT / THIS_FILE).read_bytes().decode("utf-8")
+        tree = _text(ROOT / THIS_FILE)
         for row_id, cells in self.rows().items():
             named = re.findall(r"`tests/test_fork_lint_diff_actions\.py::(\w+)::(\w+)`", cells[5])
             for class_name, test_name in named:
@@ -164,7 +169,7 @@ class TableLink(unittest.TestCase):
 
     def test_given_the_tests_when_read_then_each_names_a_row_of_the_table(self):
         rows = self.rows()
-        source = (ROOT / THIS_FILE).read_bytes().decode("utf-8")
+        source = _text(ROOT / THIS_FILE)
         named = re.findall(r'def (test_\w+)\(self\):\n        """([LD]-\d\d)"""', source)
         self.assertTrue(named)
         for test_name, row_id in named:
@@ -172,7 +177,7 @@ class TableLink(unittest.TestCase):
             self.assertIn(test_name, rows[row_id][5], row_id)
 
     def test_given_an_undecided_row_when_read_then_it_has_no_test(self):
-        source = (ROOT / THIS_FILE).read_bytes().decode("utf-8")
+        source = _text(ROOT / THIS_FILE)
         for row_id, cells in self.rows().items():
             if "未決" in cells[5]:
                 self.assertNotIn('"""%s"""' % row_id, source, row_id)
