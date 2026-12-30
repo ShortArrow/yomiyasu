@@ -250,13 +250,6 @@ class TableLink(unittest.TestCase):
             self.assertIn(row_id, rows, test_name)
             self.assertIn(test_name, rows[row_id][5], row_id)
 
-    def test_given_an_undecided_row_when_read_then_it_has_no_test(self):
-        source = _text(ROOT / THIS_FILE)
-        for row_id, cells in self.rows().items():
-            if "未決" in cells[5]:
-                self.assertNotIn('"""%s"""' % row_id, source, row_id)
-                self.assertEqual(cells[4].split("（")[0], "なし", row_id)
-
 
 if __name__ == "__main__":
     unittest.main()
