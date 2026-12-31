@@ -140,6 +140,17 @@ def _table_rows():
     return rows
 
 
+FULL_REFERENCE = re.compile(r"`tests/[\w./]+\.py::\w+::\w+`")
+
+
+def _unparsed_references(cell):
+    """表の欄のうち、`tests/ファイル.py::クラス::テスト` の形で書かれていない `::` を含む断片を返す。
+
+    そういう書き方は欄の検査（`::` を含むか）を通るが、実在の確認では読み飛ばされる。
+    """
+    return [part for part in FULL_REFERENCE.sub("", cell).split() if "::" in part]
+
+
 def _defined_tests(relative):
     tree = ast.parse((ROOT / relative).read_text(encoding="utf-8"))
     found = set()
@@ -164,6 +175,19 @@ class TestTableMatchesTheCode(unittest.TestCase):
         for key, cells in _table_rows().items():
             for relative, klass, name in re.findall(r"`(tests/[\w./]+\.py)::(\w+)::(\w+)`", cells[4]):
                 self.assertIn((klass, name), _defined_tests(relative), "{}: {}::{}::{}".format(key, relative, klass, name))
+
+    def test_given_a_test_cell_when_a_reference_is_not_in_the_full_form_then_it_is_reported(self):
+        full = "`tests/test_fork_user_actions_table.py::TestUnpinnedCells::test_x`"
+        self.assertEqual(_unparsed_references(full), [])
+        self.assertEqual(_unparsed_references(full + "、" + full), [])
+        self.assertEqual(_unparsed_references("なし"), [])
+        for broken in ("tests/test_x.py::TestA::test_b", "`tests/test_x.py::test_b`", "foo::bar", "`tests/test_x.py::TestA::`"):
+            self.assertEqual(len(_unparsed_references(broken)), 1, broken)
+        self.assertEqual(len(_unparsed_references(full + "、`tests/test_x.py::test_b`")), 1)
+
+    def test_given_the_table_when_each_test_cell_is_read_then_every_reference_is_in_the_full_form(self):
+        for key, cells in _table_rows().items():
+            self.assertEqual(_unparsed_references(cells[4]), [], key)
 
     def test_given_the_tests_in_this_file_when_compared_with_the_table_then_the_same_rows_are_named(self):
         own = {}
