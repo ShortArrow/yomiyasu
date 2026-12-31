@@ -108,6 +108,6 @@ def _touch(folder: str, name: str) -> None:
 - `start` の終了コード 3 は docs/tools.md:524 にありますが、0 はありません。`end` と `export` の 0 と 1 もありません。
 - 案1は、次の文言を終了コードの説明に加えることです。0 は「start: 登録した（started）。export: 写しを書いた（exported）。end: 登録を終えた（ended）」です。1 は「export: 照合が合わない。end: 登録がない」です。
 - 案2は、理由名を export については仕様で決めていないと書くことです。理由名は、export が写しを書かないときに表示するものの例として `final_changed` と `no_record` があります。docs/tools.md:523 はこの名前を verify についてだけ示しています。
-- 案1と案2は別の不足を補うため、両方とも採用できます。これはツールがすでに返す終了コードの説明を加える文書だけの変更で、動作と試験は変えません。`run` の登録上限による exit 1 の `unverified`（docs/tools.md:646）も、line 531 への任意の追加候補です。
+- 案1と案2は別の不足を補うため、両方とも採用できます。案1は、ツールがすでに返す終了コードの説明を docs/tools.md に加えます。案2は、export の理由名を仕様で決めていないと docs/tools.md に書きます。案1と案2は、docs/tools.md だけを変更します。動作と試験は変わりません。`run` の登録上限による exit 1 の `unverified`（docs/tools.md:646）は、docs/tools.md:531 への任意の追加候補です。
 
 references/local と skills/yomiyasu/references/local の写しは、バイト単位で同一のままにします。
