@@ -164,6 +164,8 @@ class TableLink(unittest.TestCase):
         tree = _text(ROOT / THIS_FILE)
         for row_id, cells in self.rows().items():
             named = re.findall(r"`tests/test_fork_lint_diff_actions\.py::(\w+)::(\w+)`", cells[5])
+            if "未決" not in cells[5]:
+                self.assertTrue(named, "%s names no test" % row_id)
             for class_name, test_name in named:
                 self.assertRegex(tree, r"class %s\b[\s\S]*?def %s\(" % (class_name, test_name), row_id)
 
